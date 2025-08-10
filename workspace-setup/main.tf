@@ -21,5 +21,5 @@ data "tfe_workspace" "aks" {
 
 resource "tfe_workspace_settings" "agent_pool" {
   workspace_id = data.tfe_workspace.aks.id
-  agent_pool_id = var.tfc.agent_pool_id
+  agent_pool_id = var.tfc_agent_pool_id
 }
