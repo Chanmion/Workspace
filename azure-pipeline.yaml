@@ -1,0 +1,30 @@
+trigger:
+- main
+- feature/upgrade
+
+variables:
+- group: TFC 
+
+
+jobs:
+- job: WorkspaceSetup
+  pool:
+    vmImage: ubuntu-latest
+  steps:
+  - task: TerraformInstaller@0
+    inputs:
+      terraformVersion: '1.5.7'
+
+  - script: |
+      terraform init
+      terraform apply -auto-approve
+    env:
+      TF_VAR_tfc_token: $(tfc_token)
+      TF_VAR_tfc_organization: $(tfc_organization)
+      TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
+      TF_VAR_vcs_branch: $(vcs_branch)
+      TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
+      TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
+      TFE_TOKEN: $(tfc_token)
+    workingDirectory: workspace-setup
+
