@@ -15,6 +15,7 @@ provider "tfe" {
 data "tfe_workspace" "existing" {
   name         = "my-aks-workspace"
   organization = var.tfc_organization
+  working_directory = "aks-deployment"
 }
 
 # Create a new workspace only if it doesn't exist
