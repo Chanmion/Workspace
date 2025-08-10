@@ -41,5 +41,6 @@ locals {
 # Update agent pool for the workspace
 resource "tfe_workspace_settings" "agent_pool" {
   workspace_id  = local.workspace_id
+  execution_mode = "agent"
   agent_pool_id = var.tfc_agent_pool_id
 }
