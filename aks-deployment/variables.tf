@@ -1,3 +1,4 @@
+variable "tfc_organization" {}
 variable "resource_group_name" {
   description = "Name of the resource group"
   type        = string
@@ -31,7 +32,7 @@ variable "node_count" {
 variable "node_vm_size" {
   description = "VM size for nodes"
   type        = string
-  default     = "Standard_DS2_v2"
+  default     = "standard_a2_v2"
 }
 
 variable "environment" {
