@@ -1,6 +1,6 @@
 trigger:
 - main
-- feature/upgrade
+- feture/upgrade
 
 variables:
 - group: TFC 
