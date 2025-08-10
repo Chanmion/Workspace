@@ -1,9 +1,25 @@
-provider "tfe" {
-  hostname = "app.terraform.io"
-  token    = var.tfc_token
+terraform {
+  required_providers {
+    tfe = {
+      source  = "hashicorp/tfe"
+      version = "~> 0.54.0"
+    }
+  }
 }
 
+provider "tfe" {
+  token = var.tfc_token
+}
+
+# Try to get the workspace if it already exists
+data "tfe_workspace" "existing" {
+  name         = "my-aks-workspace"
+  organization = var.tfc_organization
+}
+
+# Create a new workspace only if it doesn't exist
 resource "tfe_workspace" "aks" {
+  count        = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
   name         = "my-aks-workspace"
   organization = var.tfc_organization
 
@@ -14,12 +30,16 @@ resource "tfe_workspace" "aks" {
   }
 }
 
-data "tfe_workspace" "aks" {
-  name         = "my-aks-workspace"   
-  organization = var.tfc_organization        
+# Use the ID from either the existing or newly created workspace
+locals {
+  workspace_id = try(
+    data.tfe_workspace.existing.id,
+    tfe_workspace.aks[0].id
+  )
 }
 
+# Update agent pool for the workspace
 resource "tfe_workspace_settings" "agent_pool" {
-  workspace_id = data.tfe_workspace.aks.id
+  workspace_id  = local.workspace_id
   agent_pool_id = var.tfc_agent_pool_id
 }
