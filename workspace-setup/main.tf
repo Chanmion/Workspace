@@ -15,7 +15,6 @@ provider "tfe" {
 data "tfe_workspace" "existing" {
   name         = "my-aks-workspace"
   organization = var.tfc_organization
-  working_directory = "aks-deployment"
 }
 
 # Create a new workspace only if it doesn't exist
@@ -23,6 +22,7 @@ resource "tfe_workspace" "aks" {
   count        = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
   name         = "my-aks-workspace"
   organization = var.tfc_organization
+  working_directory = "aks-deployment"
 
   vcs_repo {
     identifier     = var.vcs_repo_identifier
