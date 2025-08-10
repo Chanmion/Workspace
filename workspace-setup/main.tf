@@ -14,3 +14,7 @@ resource "tfe_workspace" "aks" {
   }
 }
 
+resource "tfe_workspace_settings" "aks_settings" {
+  workspace_id = tfe_workspace.aks.id
+  agent_pool_id = var.tfc_agent_pool_id
+}
