@@ -1,3 +1,11 @@
+
+trigger:
+- main
+- feture/upgrade
+
+variables:
+- group: TFC 
+
 jobs:
 - job: WorkspaceSetupAKS
   pool:
@@ -8,7 +16,7 @@ jobs:
         terraformVersion: '1.5.7'
 
     - script: |
-        echo "TF_VAR_tfc_organization: $(tfc_organization)"
+        echo  $tfc_organization
         terraform init
         terraform apply -auto-approve
       env:
