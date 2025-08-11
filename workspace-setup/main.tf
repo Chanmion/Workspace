@@ -21,7 +21,7 @@ data "tfe_workspace" "existing" {
 resource "tfe_workspace" "aks" {
   count        = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
   name         = "my-aks-workspace"
-  organization = var.tfc_organization
+  organization = "murugan_v"
   working_directory = "aks-deployment"
 
   vcs_repo {
