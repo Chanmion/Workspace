@@ -8,6 +8,7 @@ jobs:
         terraformVersion: '1.5.7'
 
     - script: |
+        echo "TF_VAR_tfc_organization: $TF_VAR_tfc_organization"
         terraform init
         terraform apply -auto-approve
       env:
