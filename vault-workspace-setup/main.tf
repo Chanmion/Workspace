@@ -34,7 +34,7 @@ resource "tfe_workspace" "vault" {
 # Use the ID from either the existing or newly created Vault workspace
 locals {
   vault_workspace_id = try(
-    data.tfe_workspace.existing_vault.id,
+    data.tfe_workspace.existing.id,
     tfe_workspace.vault[0].id
   )
 }
