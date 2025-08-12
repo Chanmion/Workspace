@@ -25,11 +25,18 @@ data "tfe_workspace" "existing" {
 }
 
 # Create Vault workspace only if it doesn't exist
+#resource "tfe_workspace" "vault" {
+#  count             = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
+#  name              = "vault-deployment"
+#  organization      = var.tfc_organization
+#  working_directory = "vault-deployment" # Folder where Vault Terraform code is stored
+
+# Create new workspace if it doesn't exist
 resource "tfe_workspace" "vault" {
-  count             = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
-  name              = "vault-deployment"
-  organization      = var.tfc_organization
-  working_directory = "vault-deployment" # Folder where Vault Terraform code is stored
+  count        = var.workspace_exists ? 0 : 1
+  name         = "vault-deployment"
+  organization = var.tfc_organization
+}
 
   vcs_repo {
     identifier     = var.vcs_repo_identifier
