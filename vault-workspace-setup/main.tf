@@ -12,7 +12,7 @@ provider "tfe" {
 }
 
 # Try to get the Vault workspace if it already exists
-data "tfe_workspace" "existing_vault" {
+data "tfe_workspace" "existing" {
   name         = "vault-deployment"
   organization = var.tfc_organization
 }
