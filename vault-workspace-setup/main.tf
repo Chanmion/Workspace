@@ -20,7 +20,7 @@ provider "tfe" {
 # Read existing workspace if it exists
 data "tfe_workspace" "existing" {
   count        = var.workspace_exists ? 1 : 0
-  name         = var.workspace_name
+  name         = "vault-deployment"
   organization = var.tfc_organization
 }
 
