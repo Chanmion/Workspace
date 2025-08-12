@@ -36,7 +36,8 @@ resource "tfe_workspace" "vault" {
   count        = var.workspace_exists ? 0 : 1
   name         = "vault-deployment"
   organization = var.tfc_organization
-}
+  working_directory = "vault-deployment"
+
 
   vcs_repo {
     identifier     = var.vcs_repo_identifier
