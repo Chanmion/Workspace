@@ -1,40 +1,64 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.30"
+    }
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 2.12"
+    }
+  }
+}
+
+# Variables for Vault and cluster details
+variable "cluster_endpoint" {}
+variable "cluster_ca_cert" {}
+variable "token" {}
+variable "namespace" {
+  default = "vault"
+}
+
+# Kubernetes Provider (no ~/.kube/config needed)
 provider "kubernetes" {
-  config_path = "~/.kube/config"
+  host                   = var.cluster_endpoint
+  cluster_ca_certificate = base64decode(var.cluster_ca_cert)
+  token                  = var.token
 }
 
+# Helm Provider
 provider "helm" {
-
+  kubernetes {
+    host                   = var.cluster_endpoint
+    cluster_ca_certificate = base64decode(var.cluster_ca_cert)
+    token                  = var.token
+  }
 }
 
+# Create namespace for Vault
+resource "kubernetes_namespace" "vault" {
+  metadata {
+    name = var.namespace
+  }
+}
+
+# Vault Helm Release
 resource "helm_release" "vault" {
   name       = "vault"
-  namespace  = "vault"
-  create_namespace = true
   repository = "https://helm.releases.hashicorp.com"
   chart      = "vault"
-  version    = "0.29.0" # Check latest version
+  namespace  = kubernetes_namespace.vault.metadata[0].name
+  version    = "0.28.1" # match your desired Vault chart version
 
-  values = [
-    yamlencode({
-      server = {
-        ha = {
-          enabled = true
-          replicas = 3
-        }
-        ha_storage = {
-          raft = {
-            path = "/vault/data"
-          }
-        }
-        dataStorage = {
-          enabled = true
-          size    = "10Gi"
-        }
-        service = {
-          type = "LoadBalancer"
-        }
-      }
-    })
-  ]
+  set {
+    name  = "server.dev.enabled"
+    value = "true" # Dev mode (for testing), set to false in production
+  }
+
+  set {
+    name  = "server.dataStorage.enabled"
+    value = "false" # Disable PVC for dev mode, enable for prod
+  }
 }
-
