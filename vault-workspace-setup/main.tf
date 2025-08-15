@@ -11,11 +11,6 @@ provider "tfe" {
   token = var.tfc_token
 }
 
-variable "workspace_exists" {
-  type        = bool
-  default     = false
-  description = "Set to true if the workspace already exists in TFC"
-}
 
 # Try to get the workspace if it already exists
 data "tfe_workspace" "existing" {
