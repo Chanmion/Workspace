@@ -39,7 +39,7 @@ resource "tfe_workspace" "vault" {
 locals {
   workspace_id = try(
     data.tfe_workspace.existing[0].id,
-    tfe_workspace.aks[0].id
+    tfe_workspace.vault[0].id
   )
 }
 
