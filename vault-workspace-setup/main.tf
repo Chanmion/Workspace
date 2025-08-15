@@ -21,8 +21,8 @@ data "tfe_workspace" "existing" {
 
 # Create a new workspace only if it doesn't exist
 resource "tfe_workspace" "aks" {
-  #count        = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
-  count        = var.workspace_exists ? 0 : 1
+  count        = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
+  #count        = var.workspace_exists ? 0 : 1
   name         = "vault-workspace"
   organization = var.tfc_organization
   working_directory = "vault-deployment"
@@ -33,6 +33,7 @@ resource "tfe_workspace" "aks" {
     oauth_token_id = var.tfc_oauth_token_id
   }
 }
+
 
 # Use the ID from either the existing or newly created workspace
 locals {
