@@ -6,6 +6,6 @@ variable "tfc_oauth_token_id" {}
 variable "tfc_agent_pool_id" {}
 variable "workspace_exists" {
   type        = bool
-  default     = false
+  default     = true
   description = "Set to true if the workspace already exists in TFC"
 }
