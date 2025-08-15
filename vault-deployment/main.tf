@@ -53,12 +53,12 @@ resource "helm_release" "vault" {
   version    = "0.28.1" # match your desired Vault chart version
 
   set {
-    name  = "server.dev.enabled"
-    value = "true" # Dev mode (for testing), set to false in production
+    name  = "server.prod.enabled"
+    value = "false" # Dev mode (for testing), set to false in production
   }
 
   set {
     name  = "server.dataStorage.enabled"
-    value = "false" # Disable PVC for dev mode, enable for prod
+    value = "true" # Disable PVC for dev mode, enable for prod
   }
 }
