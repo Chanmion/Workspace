@@ -11,18 +11,17 @@ provider "tfe" {
   token = var.tfc_token
 }
 
-# Lookup workspace if it exists
+# Try to get the workspace if it already exists
 data "tfe_workspace" "existing" {
-  count        = var.workspace_exists ? 1 : 0
-  name         = "vault"
+  name         = "vault-workspace"
   organization = var.tfc_organization
 }
 
-# Create if it doesn't exist
-resource "tfe_workspace" "vault" {
-  count             = var.workspace_exists ? 0 : 1
-  name              = "vault"
-  organization      = var.tfc_organization
+# Create a new workspace only if it doesn't exist
+resource "tfe_workspace" "aks" {
+  count        = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
+  name         = "vault-workspace"
+  organization = var.tfc_organization
   working_directory = "vault-deployment"
 
   vcs_repo {
@@ -32,7 +31,7 @@ resource "tfe_workspace" "vault" {
   }
 }
 
-# Select ID safely
+# Use the ID from either the existing or newly created workspace
 locals {
   workspace_id = try(
     data.tfe_workspace.existing.id,
@@ -40,12 +39,9 @@ locals {
   )
 }
 
-resource "tfe_workspace_settings" "vault_agent_pool" {
-  workspace_id   = local.workspace_id
+# Update agent pool for the workspace
+resource "tfe_workspace_settings" "agent_pool" {
+  workspace_id  = local.workspace_id
   execution_mode = "agent"
-  agent_pool_id  = var.tfc_agent_pool_id
-}
-
-output "tfe_workspace_id" {
-  value = local.workspace_id
+  agent_pool_id = var.tfc_agent_pool_id
 }
