@@ -22,20 +22,37 @@ variable "namespace" {
 }
 
 # Kubernetes Provider (no ~/.kube/config needed)
+#provider "kubernetes" {
+#  host                   = var.cluster_endpoint
+#  cluster_ca_certificate = base64decode(var.cluster_ca_cert)
+#  token                  = var.token
+#}
+
+# Helm Provider
+#provider "helm" {
+#  kubernetes {
+#    host                   = var.cluster_endpoint
+#    cluster_ca_certificate = base64decode(var.cluster_ca_cert)
+#    token                  = var.token
+#  }
+#}
+
 provider "kubernetes" {
-  host                   = var.cluster_endpoint
-  cluster_ca_certificate = base64decode(var.cluster_ca_cert)
-  token                  = var.token
+  host                   = azurerm_kubernetes_cluster.aks.kube_config.0.host
+  cluster_ca_certificate = azurerm_kubernetes_cluster.aks.kube_config.0.access_token
+  token                  = base64decode(azurerm_kubernetes_cluster.aks.kube_config.0.cluster_ca_certificate)
 }
 
 # Helm Provider
 provider "helm" {
   kubernetes {
-    host                   = var.cluster_endpoint
-    cluster_ca_certificate = base64decode(var.cluster_ca_cert)
-    token                  = var.token
+    host                   = azurerm_kubernetes_cluster.aks.kube_config.0.host
+    cluster_ca_certificate = azurerm_kubernetes_cluster.aks.kube_config.0.access_token
+    token                  = base64decode(azurerm_kubernetes_cluster.aks.kube_config.0.cluster_ca_certificate)
+
   }
 }
+
 
 # Create namespace for Vault
 resource "kubernetes_namespace" "vault" {
