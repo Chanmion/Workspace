@@ -1,53 +1,79 @@
-
 trigger:
 - main
 - feture/upgrade
 
-variables:
-- group: TFC 
+stages:
+- stage: Infra
+  displayName: 'Provision AKS + Vault'
 
+  jobs:
+  # -----------------------------
+  # Job 1: AKS Workspace + Infra
+  # -----------------------------
+  - job: workspace_setupAKS
+    displayName: 'Terraform Apply - AKS Infra'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
 
-jobs:
-- job: WorkspaceSetupAKS
-  pool:
-    vmImage: ubuntu-latest
-  steps:
-    - task: TerraformInstaller@0
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
       inputs:
-        terraformVersion: '1.5.7'
+        terraformVersion: '1.7.5'
 
-    - script: |
-        echo  $tfc_organization
-        terraform init
-        terraform apply -auto-approve
-      env:
-        TF_VAR_tfc_token: $(TFC_API_TOKEN)
-        TF_VAR_tfc_organization: $(tfc_organization)
-        TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
-        TF_VAR_vcs_branch: $(vcs_branch)
-        TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
-        TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
-        TFE_TOKEN: $(TFC_API_TOKEN)
-      workingDirectory: workspace-setup
-
-- job: WorkspaceSetupVault
-  dependsOn: WorkspaceSetupAKS
-  pool:
-    vmImage: ubuntu-latest
-  steps:
-    - task: TerraformInstaller@0
+    - task: TerraformCLI@1
+      displayName: 'Terraform Init (AKS)'
       inputs:
-        terraformVersion: '1.5.7'
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: 'infra/workspace-setup'
+        backendType: 'remote'
+        backendServiceArm: 'YOUR-AZURE-SERVICE-CONN'
+        ensureBackend: true
 
-    - script: |
-        terraform init
-        terraform apply -auto-approve
-      env:
-        TF_VAR_tfc_token: $(TFC_API_TOKEN)
-        TF_VAR_tfc_organization: $(tfc_organization)
-        TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
-        TF_VAR_vcs_branch: $(vcs_branch)
-        TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
-        TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
-        TFE_TOKEN: $(TFC_API_TOKEN)
-      workingDirectory: vault-workspace-setup
+    - task: TerraformCLI@1
+      displayName: 'Terraform Apply (AKS)'
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        workingDirectory: 'infra/workspace-setup'
+        environmentServiceName: 'YOUR-AZURE-SERVICE-CONN'
+        commandOptions: '-auto-approve'
+
+  # -----------------------------
+  # Job 2: Vault Workspace + Deploy
+  # -----------------------------
+  - job: vault_workspace_setup
+    displayName: 'Terraform Apply - Vault Deployment'
+    dependsOn: workspace_setup     # ensures Job 2 only runs if Job 1 succeeds
+    condition: succeeded()
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
+
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: '1.7.5'
+
+    - task: TerraformCLI@1
+      displayName: 'Terraform Init (Vault)'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: 'infra/vault-workspace-setup'
+        backendType: 'remote'
+        backendServiceArm: 'YOUR-AZURE-SERVICE-CONN'
+        ensureBackend: true
+
+    - task: TerraformCLI@1
+      displayName: 'Terraform Apply (Vault)'
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        workingDirectory: 'infra/vault-workspace-setup'
+        environmentServiceName: 'YOUR-AZURE-SERVICE-CONN'
+        commandOptions: '-auto-approve'
+

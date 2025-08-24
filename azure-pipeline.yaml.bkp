@@ -1,0 +1,53 @@
+
+trigger:
+- main
+- feture/upgrade
+
+variables:
+- group: TFC 
+
+
+jobs:
+- job: WorkspaceSetupAKS
+  pool:
+    vmImage: ubuntu-latest
+  steps:
+    - task: TerraformInstaller@0
+      inputs:
+        terraformVersion: '1.5.7'
+
+    - script: |
+        echo  $tfc_organization
+        terraform init
+        terraform apply -auto-approve
+      env:
+        TF_VAR_tfc_token: $(TFC_API_TOKEN)
+        TF_VAR_tfc_organization: $(tfc_organization)
+        TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
+        TF_VAR_vcs_branch: $(vcs_branch)
+        TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
+        TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
+        TFE_TOKEN: $(TFC_API_TOKEN)
+      workingDirectory: workspace-setup
+
+- job: WorkspaceSetupVault
+  dependsOn: WorkspaceSetupAKS
+  pool:
+    vmImage: ubuntu-latest
+  steps:
+    - task: TerraformInstaller@0
+      inputs:
+        terraformVersion: '1.5.7'
+
+    - script: |
+        terraform init
+        terraform apply -auto-approve
+      env:
+        TF_VAR_tfc_token: $(TFC_API_TOKEN)
+        TF_VAR_tfc_organization: $(tfc_organization)
+        TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
+        TF_VAR_vcs_branch: $(vcs_branch)
+        TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
+        TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
+        TFE_TOKEN: $(TFC_API_TOKEN)
+      workingDirectory: vault-workspace-setup
