@@ -49,3 +49,16 @@ resource "tfe_workspace_settings" "agent_pool" {
   execution_mode = "agent"
   agent_pool_id = var.tfc_agent_pool_id
 }
+
+# --- New part: Pull AKS outputs from another workspace ---
+data "tfe_outputs" "aks" {
+  organization = var.tfc_organization
+  workspace    = "my-aks-workspace" # <- replace with your AKS workspace name
+}
+
+provider "kubernetes" {
+  host                   = data.tfe_outputs.aks.values["host"]
+  client_certificate     = base64decode(data.tfe_outputs.aks.values["client_certificate"])
+  client_key             = base64decode(data.tfe_outputs.aks.values["client_key"])
+  cluster_ca_certificate = base64decode(data.tfe_outputs.aks.values["cluster_ca_certificate"])
+}
