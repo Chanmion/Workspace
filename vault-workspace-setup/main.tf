@@ -51,9 +51,18 @@ resource "tfe_workspace_settings" "agent_pool" {
 }
 
 # --- New part: Pull AKS outputs from another workspace ---
-data "tfe_outputs" "aks" {
-  organization = var.tfc_organization
-  workspace    = "my-aks-workspace" # <- replace with your AKS workspace name
+#data "tfe_outputs" "aks" {
+#  organization = var.tfc_organization
+#  workspace    = "my-aks-workspace" # <- replace with your AKS workspace name
+#}
+data "terraform_remote_state" "aks" {
+  backend = "remote"
+  config = {
+    organization = "murugan_v"
+    workspaces = {
+      name = "my-aks-workspace" # <-- This is your aks-deployment workspace
+    }
+  }
 }
 
 provider "kubernetes" {
