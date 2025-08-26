@@ -1,56 +1,53 @@
+
 trigger:
 - main
+- feture/upgrade
 
-stages:
-- stage: Deploy
-  jobs:
-  - job: SetupAKS
-    displayName: "Deploy AKS in workspace-setup"
-    steps:
-    - task: TerraformCLI@0
-      displayName: "Terraform Init + Apply (AKS)"
-      inputs:
-        command: 'apply'
-        workingDirectory: '$(System.DefaultWorkingDirectory)/workspace-setup'
-        backendType: 'remote'
-        backendServiceArm: '$(tfcServiceConnection)'   # Terraform Cloud service connection
-        workspaceName: 'workspace-setup'
+variables:
+- group: TFC 
 
-    # Export AKS outputs as pipeline variables
-    - task: TerraformCLI@0
-      displayName: "Fetch AKS Outputs"
+
+jobs:
+- job: WorkspaceSetupAKS
+  pool:
+    vmImage: ubuntu-latest
+  steps:
+    - task: TerraformInstaller@0
       inputs:
-        command: 'output'
-        workingDirectory: '$(System.DefaultWorkingDirectory)/workspace-setup'
-        backendType: 'remote'
-        backendServiceArm: '$(tfcServiceConnection)'
-        workspaceName: 'workspace-setup'
-      name: aksOutputs
+        terraformVersion: '1.5.7'
 
     - script: |
-        echo "##vso[task.setvariable variable=RG_NAME;isOutput=true]$(aksOutputs.outputResourceGroup)"
-        echo "##vso[task.setvariable variable=AKS_NAME;isOutput=true]$(aksOutputs.outputAksName)"
-        echo "##vso[task.setvariable variable=KUBE_CONFIG;isOutput=true]$(aksOutputs.outputKubeConfig)"
-      name: exportOutputs
+        echo  $tfc_organization
+        terraform init
+        terraform apply -auto-approve
+      env:
+        TF_VAR_tfc_token: $(TFC_API_TOKEN)
+        TF_VAR_tfc_organization: $(tfc_organization)
+        TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
+        TF_VAR_vcs_branch: $(vcs_branch)
+        TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
+        TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
+        TFE_TOKEN: $(TFC_API_TOKEN)
+      workingDirectory: workspace-setup
 
-  - job: DeployVault
-    displayName: "Deploy Vault in workspace-vault-deployment"
-    dependsOn: SetupAKS
-    variables:
-      RG_NAME: $[ dependencies.SetupAKS.outputs['exportOutputs.RG_NAME'] ]
-      AKS_NAME: $[ dependencies.SetupAKS.outputs['exportOutputs.AKS_NAME'] ]
-      KUBE_CONFIG: $[ dependencies.SetupAKS.outputs['exportOutputs.KUBE_CONFIG'] ]
-
-    steps:
-    - task: TerraformCLI@0
-      displayName: "Terraform Apply Vault"
+- job: WorkspaceSetupVault
+  dependsOn: WorkspaceSetupAKS
+  pool:
+    vmImage: ubuntu-latest
+  steps:
+    - task: TerraformInstaller@0
       inputs:
-        command: 'apply'
-        workingDirectory: '$(System.DefaultWorkingDirectory)/vault-deployment'
-        backendType: 'remote'
-        backendServiceArm: '$(tfcServiceConnection)'
-        workspaceName: 'vault-deployment'
-        commandOptions: >
-          -var "resource_group_name=$(RG_NAME)"
-          -var "aks_name=$(AKS_NAME)"
-          -var "kube_config=$(KUBE_CONFIG)"
+        terraformVersion: '1.5.7'
+
+    - script: |
+        terraform init
+        terraform apply -auto-approve
+      env:
+        TF_VAR_tfc_token: $(TFC_API_TOKEN)
+        TF_VAR_tfc_organization: $(tfc_organization)
+        TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
+        TF_VAR_vcs_branch: $(vcs_branch)
+        TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
+        TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
+        TFE_TOKEN: $(TFC_API_TOKEN)
+      workingDirectory: vault-workspace-setup
