@@ -1,11 +1,9 @@
-
 trigger:
 - main
 - feture/upgrade
 
 variables:
 - group: TFC 
-
 
 jobs:
 - job: WorkspaceSetupAKS
@@ -22,13 +20,13 @@ jobs:
         terraform apply -auto-approve
       env:
         TF_VAR_tfc_token: $(TFC_API_TOKEN)
-        TF_TOKEN_app_terraform_io: $(TFC_API_TOKEN)
+        TF_TOKEN_app_terraform_io: $(TFC_API_TOKEN)       # ✅ required for Terraform CLI
+        TFE_TOKEN: $(TFC_API_TOKEN)                        # ✅ required for tfe provider
         TF_VAR_tfc_organization: $(tfc_organization)
         TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
         TF_VAR_vcs_branch: $(vcs_branch)
         TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
         TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
-        TFE_TOKEN: $(TFC_API_TOKEN)
       workingDirectory: workspace-setup
 
 - job: WorkspaceSetupVault
@@ -45,12 +43,12 @@ jobs:
         terraform apply -auto-approve
       env:
         TF_VAR_tfc_token: $(TFC_API_TOKEN)
-        TF_TOKEN_app_terraform_io: $(TFC_API_TOKEN)
-        TFE_TOKEN: $(TFC_API_TOKEN)   
+        TF_TOKEN_app_terraform_io: $(TFC_API_TOKEN)       # ✅ same fix here
+        TFE_TOKEN: $(TFC_API_TOKEN)
         TF_VAR_tfc_organization: $(tfc_organization)
         TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
         TF_VAR_vcs_branch: $(vcs_branch)
         TF_VAR_tfc_oauth_token_id: $(tfc_oauth_token_id)
         TF_VAR_tfc_agent_pool_id: $(tfc_agent_pool_id)
-        TFE_TOKEN: $(TFC_API_TOKEN)
       workingDirectory: vault-workspace-setup
+
