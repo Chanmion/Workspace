@@ -36,22 +36,30 @@ variable "namespace" {
 #    token                  = var.token
 #  }
 #}
-
-provider "kubernetes" {
-  host                   = azurerm_kubernetes_cluster.aks.kube_config.0.host
-  cluster_ca_certificate = azurerm_kubernetes_cluster.aks.kube_config.0.access_token
-  token                  = base64decode(azurerm_kubernetes_cluster.aks.kube_config.0.cluster_ca_certificate)
-}
-
-# Helm Provider
-provider "helm" {
-  kubernetes {
-    host                   = azurerm_kubernetes_cluster.aks.kube_config.0.host
-    cluster_ca_certificate = azurerm_kubernetes_cluster.aks.kube_config.0.access_token
-    token                  = base64decode(azurerm_kubernetes_cluster.aks.kube_config.0.cluster_ca_certificate)
-
+data "terraform_remote_state" "aks" {
+  backend = "remote"
+  config = {
+    organization = "murugan_v"
+    workspaces = {
+      name = "my-aks-workspace"
+    }
   }
 }
+
+provider "kubernetes" {
+  host                   = data.terraform_remote_state.aks.outputs.cluster_endpoint
+  cluster_ca_certificate = base64decode(data.terraform_remote_state.aks.outputs.cluster_ca_cert)
+  token                  = data.terraform_remote_state.aks.outputs.token
+}
+
+provider "helm" {
+  kubernetes {
+    host                   = data.terraform_remote_state.aks.outputs.cluster_endpoint
+    cluster_ca_certificate = base64decode(data.terraform_remote_state.aks.outputs.cluster_ca_cert)
+    token                  = data.terraform_remote_state.aks.outputs.token
+  }
+}
+
 
 
 # Create namespace for Vault
@@ -59,6 +67,7 @@ resource "kubernetes_namespace" "vault" {
   metadata {
     name = var.namespace
   }
+  depends_on = [data.terraform_remote_state.aks]
 }
 
 # Vault Helm Release
