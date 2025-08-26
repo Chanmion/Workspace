@@ -1,79 +1,56 @@
 trigger:
 - main
-- feture/upgrade
 
 stages:
-- stage: Infra
-  displayName: 'Provision AKS + Vault'
-
+- stage: Deploy
   jobs:
-  # -----------------------------
-  # Job 1: AKS Workspace + Infra
-  # -----------------------------
-  - job: workspace_setupAKS
-    displayName: 'Terraform Apply - AKS Infra'
-    pool:
-      vmImage: 'ubuntu-latest'
+  - job: SetupAKS
+    displayName: "Deploy AKS in workspace-setup"
     steps:
-    - checkout: self
-
-    - task: TerraformInstaller@1
-      displayName: 'Install Terraform'
+    - task: TerraformCLI@0
+      displayName: "Terraform Init + Apply (AKS)"
       inputs:
-        terraformVersion: '1.7.5'
-
-    - task: TerraformCLI@1
-      displayName: 'Terraform Init (AKS)'
-      inputs:
-        provider: 'azurerm'
-        command: 'init'
-        workingDirectory: 'infra/workspace-setup'
-        backendType: 'remote'
-        backendServiceArm: 'YOUR-AZURE-SERVICE-CONN'
-        ensureBackend: true
-
-    - task: TerraformCLI@1
-      displayName: 'Terraform Apply (AKS)'
-      inputs:
-        provider: 'azurerm'
         command: 'apply'
-        workingDirectory: 'infra/workspace-setup'
-        environmentServiceName: 'YOUR-AZURE-SERVICE-CONN'
-        commandOptions: '-auto-approve'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/workspace-setup'
+        backendType: 'remote'
+        backendServiceArm: '$(tfcServiceConnection)'   # Terraform Cloud service connection
+        workspaceName: 'workspace-setup'
 
-  # -----------------------------
-  # Job 2: Vault Workspace + Deploy
-  # -----------------------------
-  - job: vault_workspace_setup
-    displayName: 'Terraform Apply - Vault Deployment'
-    dependsOn: workspace_setup     # ensures Job 2 only runs if Job 1 succeeds
-    condition: succeeded()
-    pool:
-      vmImage: 'ubuntu-latest'
+    # Export AKS outputs as pipeline variables
+    - task: TerraformCLI@0
+      displayName: "Fetch AKS Outputs"
+      inputs:
+        command: 'output'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/workspace-setup'
+        backendType: 'remote'
+        backendServiceArm: '$(tfcServiceConnection)'
+        workspaceName: 'workspace-setup'
+      name: aksOutputs
+
+    - script: |
+        echo "##vso[task.setvariable variable=RG_NAME;isOutput=true]$(aksOutputs.outputResourceGroup)"
+        echo "##vso[task.setvariable variable=AKS_NAME;isOutput=true]$(aksOutputs.outputAksName)"
+        echo "##vso[task.setvariable variable=KUBE_CONFIG;isOutput=true]$(aksOutputs.outputKubeConfig)"
+      name: exportOutputs
+
+  - job: DeployVault
+    displayName: "Deploy Vault in workspace-vault-deployment"
+    dependsOn: SetupAKS
+    variables:
+      RG_NAME: $[ dependencies.SetupAKS.outputs['exportOutputs.RG_NAME'] ]
+      AKS_NAME: $[ dependencies.SetupAKS.outputs['exportOutputs.AKS_NAME'] ]
+      KUBE_CONFIG: $[ dependencies.SetupAKS.outputs['exportOutputs.KUBE_CONFIG'] ]
+
     steps:
-    - checkout: self
-
-    - task: TerraformInstaller@1
-      displayName: 'Install Terraform'
+    - task: TerraformCLI@0
+      displayName: "Terraform Apply Vault"
       inputs:
-        terraformVersion: '1.7.5'
-
-    - task: TerraformCLI@1
-      displayName: 'Terraform Init (Vault)'
-      inputs:
-        provider: 'azurerm'
-        command: 'init'
-        workingDirectory: 'infra/vault-workspace-setup'
-        backendType: 'remote'
-        backendServiceArm: 'YOUR-AZURE-SERVICE-CONN'
-        ensureBackend: true
-
-    - task: TerraformCLI@1
-      displayName: 'Terraform Apply (Vault)'
-      inputs:
-        provider: 'azurerm'
         command: 'apply'
-        workingDirectory: 'infra/vault-workspace-setup'
-        environmentServiceName: 'YOUR-AZURE-SERVICE-CONN'
-        commandOptions: '-auto-approve'
-
+        workingDirectory: '$(System.DefaultWorkingDirectory)/vault-deployment'
+        backendType: 'remote'
+        backendServiceArm: '$(tfcServiceConnection)'
+        workspaceName: 'vault-deployment'
+        commandOptions: >
+          -var "resource_group_name=$(RG_NAME)"
+          -var "aks_name=$(AKS_NAME)"
+          -var "kube_config=$(KUBE_CONFIG)"
