@@ -22,6 +22,7 @@ jobs:
         terraform apply -auto-approve
       env:
         TF_VAR_tfc_token: $(TFC_API_TOKEN)
+        TF_TOKEN_app_terraform_io: $(TFC_API_TOKEN)
         TF_VAR_tfc_organization: $(tfc_organization)
         TF_VAR_vcs_repo_identifier: $(vcs_repo_identifier)
         TF_VAR_vcs_branch: $(vcs_branch)
