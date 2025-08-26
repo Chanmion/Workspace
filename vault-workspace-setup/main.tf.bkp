@@ -11,33 +11,21 @@ provider "tfe" {
   token = var.tfc_token
 }
 
-# Try to get the Vault workspace if it already exists
-#data "tfe_workspace" "existing" {
-#  name         = "vault-deployment"
-#  organization = var.tfc_organization
-#}
 
-# Read existing workspace if it exists
+# Try to get the workspace if it already exists
 data "tfe_workspace" "existing" {
   count        = var.workspace_exists ? 1 : 0
-  name         = "vault-deployment"
+  name         = "vault-workspace"
   organization = var.tfc_organization
 }
 
-# Create Vault workspace only if it doesn't exist
-#resource "tfe_workspace" "vault" {
-#  count             = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
-#  name              = "vault-deployment"
-#  organization      = var.tfc_organization
-#  working_directory = "vault-deployment" # Folder where Vault Terraform code is stored
-
-# Create new workspace if it doesn't exist
+# Create a new workspace only if it doesn't exist
 resource "tfe_workspace" "vault" {
+  #count        = try(length(data.tfe_workspace.existing.id), 0) > 0 ? 0 : 1
   count        = var.workspace_exists ? 0 : 1
-  name         = "vault-deployment"
+  name         = "vault-workspace"
   organization = var.tfc_organization
   working_directory = "vault-deployment"
-
 
   vcs_repo {
     identifier     = var.vcs_repo_identifier
@@ -46,18 +34,40 @@ resource "tfe_workspace" "vault" {
   }
 }
 
-# Use the ID from either the existing or newly created Vault workspace
+
+# Use the ID from either the existing or newly created workspace
 locals {
-  vault_workspace_id = try(
-    data.tfe_workspace.existing.id,
+  workspace_id = try(
+    data.tfe_workspace.existing[0].id,
     tfe_workspace.vault[0].id
   )
 }
 
-# Assign Agent Pool
-resource "tfe_workspace_settings" "vault_agent_pool" {
-  workspace_id   = local.vault_workspace_id
+# Update agent pool for the workspace
+resource "tfe_workspace_settings" "agent_pool" {
+  workspace_id  = local.workspace_id
   execution_mode = "agent"
-  agent_pool_id  = var.tfc_agent_pool_id
+  agent_pool_id = var.tfc_agent_pool_id
 }
 
+# --- New part: Pull AKS outputs from another workspace ---
+#data "tfe_outputs" "aks" {
+#  organization = var.tfc_organization
+#  workspace    = "my-aks-workspace" # <- replace with your AKS workspace name
+#}
+data "terraform_remote_state" "aks" {
+  backend = "remote"
+  config = {
+    organization = "murugan_v"
+    workspaces = {
+      name = "my-aks-workspace" # <-- This is your aks-deployment workspace
+    }
+  }
+}
+
+provider "kubernetes" {
+  host                   = data.tfe_outputs.aks.values["host"]
+  client_certificate     = base64decode(data.tfe_outputs.aks.values["client_certificate"])
+  client_key             = base64decode(data.tfe_outputs.aks.values["client_key"])
+  cluster_ca_certificate = base64decode(data.tfe_outputs.aks.values["cluster_ca_certificate"])
+}
